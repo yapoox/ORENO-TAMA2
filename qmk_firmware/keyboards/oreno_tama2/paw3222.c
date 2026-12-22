@@ -60,7 +60,7 @@ enum cpi_values {
 #define CPI_MAX (127 * CPI_STEP)
 
 // 1.0 でちょうど45度分の補正（XとYが1:1で相殺される）
-#define X_TO_Y_SKEW 1.0
+#define X_TO_Y_SKEW 0.7
 
 uint8_t paw3222_serial_read(void);
 void paw3222_serial_write(uint8_t reg_addr);
