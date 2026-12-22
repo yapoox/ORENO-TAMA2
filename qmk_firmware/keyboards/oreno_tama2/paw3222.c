@@ -59,6 +59,9 @@ enum cpi_values {
 #define CPI_MIN (16 * CPI_STEP)
 #define CPI_MAX (127 * CPI_STEP)
 
+// 1.0 でちょうど45度分の補正（XとYが1:1で相殺される）
+#define X_TO_Y_SKEW 1.0
+
 uint8_t paw3222_serial_read(void);
 void paw3222_serial_write(uint8_t reg_addr);
 uint8_t paw3222_read_reg(uint8_t reg_addr);
@@ -176,8 +179,12 @@ report_mouse_t paw3222_get_report(report_mouse_t mouse_report) {
   if (data.isMotion) {
     pd_dprintf("Raw ] X: %d, Y: %d\n", data.x, data.y);
 
-    mouse_report.x = data.y;
-    mouse_report.y = -data.x;
+    int16_t base_x = data.y;
+    int16_t base_y = -data.x;
+
+    // 1.0(45度)なら、そのまま base_x を足すだけで誤差なく綺麗に45度補正されます
+    mouse_report.x = (int8_t)base_x;
+    mouse_report.y = (int8_t)(base_y + (int16_t)(base_x * X_TO_Y_SKEW));
   }
 
   return mouse_report;
