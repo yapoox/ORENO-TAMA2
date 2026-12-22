@@ -175,6 +175,9 @@ uint16_t paw3222_get_cpi(void) {
 uint8_t read_pid_paw3222(void) { return paw3222_read_reg(REG_PID1); }
 
 report_mouse_t paw3222_get_report(report_mouse_t mouse_report) {
+  // 切り捨てた小数点以下の端数を覚えておく変数
+  static double y_fraction = 0.0;
+
   report_paw3222_t data = paw3222_read();
   if (data.isMotion) {
     pd_dprintf("Raw ] X: %d, Y: %d\n", data.x, data.y);
@@ -182,9 +185,17 @@ report_mouse_t paw3222_get_report(report_mouse_t mouse_report) {
     int16_t base_x = data.y;
     int16_t base_y = -data.x;
 
-    // 1.0(45度)なら、そのまま base_x を足すだけで誤差なく綺麗に45度補正されます
+    // 今回のY移動量 ＋ Xの斜め補正 ＋ 前回までの端数
+    double total_y = (double)base_y + (base_x * X_TO_Y_SKEW) + y_fraction;
+
+    // 整数部分だけを今回の移動量として取り出す
+    int16_t out_y = (int16_t)total_y;
+
+    // 残った小数点以下の端数を次回に繰り越す
+    y_fraction = total_y - out_y;
+
     mouse_report.x = (int8_t)base_x;
-    mouse_report.y = (int8_t)(base_y + (int16_t)(base_x * X_TO_Y_SKEW));
+    mouse_report.y = (int8_t)out_y;
   }
 
   return mouse_report;
